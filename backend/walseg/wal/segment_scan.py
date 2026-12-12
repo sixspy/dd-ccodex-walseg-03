@@ -65,6 +65,7 @@ def scan_to_api(rows: list[PageScanRow]) -> list[dict]:
                     "index": row.index,
                     "offset": row.offset,
                     "ok": False,
+                    "crc_ok": False,
                     "error_code": row.code,
                 }
             )

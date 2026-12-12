@@ -26,9 +26,9 @@ window.WalsegDecodeBench = {
       <div>
         <h3 class="muted">扫页结果</h3>
         <div v-for="p in pages" :key="p.index" class="theme-line-2" style="margin-bottom:8px">
-          <span :class="p.ok ? 'tag-ok' : 'tag-bad'">#{{ p.index }}</span>
-          <span v-if="p.ok"> LSN {{ p.lsn }} · 记录 {{ p.records.length }}</span>
-          <span v-else> {{ p.error_code }}</span>
+          <span :class="(p.ok && p.crc_ok !== false) ? 'tag-ok' : 'tag-bad'">#{{ p.index }}</span>
+          <span v-if="p.ok && p.crc_ok !== false"> LSN {{ p.lsn }} · 记录 {{ p.records.length }} · CRC 齐套</span>
+          <span v-else> {{ p.error_code || 'CRC_FLIP' }}</span>
         </div>
       </div>
       <div>

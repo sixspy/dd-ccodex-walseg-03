@@ -2,7 +2,7 @@ window.WalsegIngestLane = {
   name: "WalsegIngestLane",
   props: { volumes: Array, selectedVol: String, lastJob: Object },
   emits: ["ingested"],
-  data() { return { sourceName: "", strictCrc: true, busy: false, message: "" }; },
+  data() { return { sourceName: "", busy: false, message: "" }; },
   methods: {
     async submit(ev) {
       const file = this.$refs.file.files[0];
@@ -10,7 +10,6 @@ window.WalsegIngestLane = {
       const fd = new FormData();
       fd.append("vol_key", this.selectedVol);
       fd.append("source_name", this.sourceName || file.name);
-      fd.append("strict_crc", this.strictCrc ? "true" : "false");
       fd.append("file", file);
       this.busy = true;
       this.message = "";
@@ -26,10 +25,9 @@ window.WalsegIngestLane = {
   template: `
   <section class="panel">
     <h2>字节投喂</h2>
-    <p class="muted">仅接受页长整数倍的原始段；CRC 严检开启时畸形页进入隔离廊。</p>
+    <p class="muted">仅接受页长整数倍的原始段；引擎恒严检，页脚校验位错一律抽入隔离廊。</p>
     <div class="form-row">
       <label>源名<input v-model="sourceName" placeholder="如 seg-demo-a"/></label>
-      <label>严检 CRC<input type="checkbox" v-model="strictCrc"/></label>
       <label>段文件<input type="file" ref="file"/></label>
       <button class="btn" :disabled="busy" @click="submit">开始投喂</button>
     </div>
@@ -37,7 +35,8 @@ window.WalsegIngestLane = {
     <div v-if="lastJob" class="muted">最近：{{ lastJob.job_key }} · 好页 {{ lastJob.good_pages }} / 坏页 {{ lastJob.bad_pages }}</div>
     <ul class="muted" style="margin-top:10px;padding-left:18px">
       <li>段文件须为 512 字节整数倍，否则上传直接被拒。</li>
-      <li>严检 CRC 开启时单页校验失败会记入隔离廊。</li>
+      <li>页脚 CRC 校验翻转页一律隔离封存，禁升正式段（口径已定稿，无宽松开关）。</li>
+      <li>同批校验全过的合规页照常升格；隔离廊与正式卷分册记账。</li>
       <li>配额按好页递增，超限时段卷将拒绝新投喂。</li>
     </ul>
   </section>`

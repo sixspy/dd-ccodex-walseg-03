@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from walseg.api.deps import get_auth, get_store, require_operator
-from walseg.ingest.pipeline import IngestPipeline
+from walseg.ingest.pipeline import IngestPipeline, QuotaExceeded
 from walseg.ingest.validators import validate_byte_length, validate_quota, validate_source_name
 from walseg.journal.replay import ReplayPlanner, format_journal_row
 from walseg.settings import SESSION_COOKIE, repo_root
@@ -85,10 +85,11 @@ def create_app() -> FastAPI:
     async def ingest_upload(
         vol_key: str = Form(...),
         source_name: str = Form(...),
-        strict_crc: bool = Form(True),
         file: UploadFile = File(...),
         profile: dict = Depends(require_operator),
     ):
+        # 页尾校验位错口径已定稿（乙路径·隔离廊），引擎恒严检，
+        # 不再接受调用方传入的宽松开关，防止两条写入口径混用。
         store = get_store()
         vol = VolumeRepo(store).by_key(vol_key)
         if vol is None:
@@ -104,7 +105,12 @@ def create_app() -> FastAPI:
         ok_name, name_or_msg = validate_source_name(source_name)
         if not ok_name:
             return {"ok": False, "message": name_or_msg}
-        outcome = IngestPipeline(store).run(int(profile["id"]), vol_key, name_or_msg, raw, strict_crc=strict_crc)
+        try:
+            outcome = IngestPipeline(store).run(int(profile["id"]), vol_key, name_or_msg, raw)
+        except QuotaExceeded as exc:
+            return {"ok": False, "message": str(exc)}
+        except ValueError as exc:
+            return {"ok": False, "message": str(exc)}
         return {"ok": True, "outcome": asdict(outcome)}
 
     @app.get("/api/ingest/jobs/{job_key}")
